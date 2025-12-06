@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+ <meta charset="utf-8" />
+ <title>Spotify Selecter — Birol Biçer</title>
+ <meta name="viewport" content="width=device-width,initial-scale=1" />
+ <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+ <style>
+ :root{
+  --bg:#0b0b0b;
+  --panel: rgba(22,22,22,0.68);
+  --soft:#1db954;
+  --muted:#cfcfcf;
+ }
+
+ *{box-sizing:border-box}
+ html,body{height:100%}
+ body {
+  margin:0;
+  background:
+  radial-gradient(circle at 10% 10%, rgba(29,185,84,0.06), transparent 18%),
+  radial-gradient(circle at 90% 80%, rgba(29,185,84,0.03), transparent 20%),
+  var(--bg);
+  color:#fff;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+  overflow:hidden;
+ }
+
+ /* subtle centered aura */
+ .aura {
+  position:absolute;
+  width:520px;
+  height:520px;
+  border-radius:50%;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  background: radial-gradient(circle at 35% 30%, rgba(29,185,84,0.14), transparent 30%);
+  filter:blur(50px);
+  z-index:0;
+  pointer-events:none;
+ }
+
+ /* container */
+ .wrap {
+  position:relative;
+  z-index:2;
+  width:92%;
+  max-width:520px;
+  padding:28px;
+  border-radius:18px;
+  background:var(--panel);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255,255,255,0.03);
+  transition: transform .25s ease, box-shadow .25s ease;
+ }
+ .wrap:hover{ transform: translateY(-6px); box-shadow:0 18px 80px rgba(29,185,84,0.08); }
+
+ header {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  justify-content:center;
+  margin-bottom:18px;
+ }
+ .logo { width:42px; filter: drop-shadow(0 0 8px rgba(29,185,84,0.12)); }
+ h1 { font-size:20px; margin:0; font-weight:700; letter-spacing:-0.3px; }
+
+ .neon {
+  height:3px;
+  width:100%;
+  margin:14px 0 18px;
+  background: linear-gradient(90deg, transparent, rgba(29,185,84,0.9), transparent);
+  filter:drop-shadow(0 0 14px rgba(29,185,84,0.25));
+  border-radius:2px;
+ }
+
+ /* big button */
+ .btn {
+  width:100%;
+  border:0;
+  background: linear-gradient(180deg,var(--soft), #14a846);
+  color:#fff;
+  font-weight:700;
+  padding:14px 16px;
+  border-radius:12px;
+  cursor:pointer;
+  font-size:16px;
+  letter-spacing:0.2px;
+  box-shadow:0 8px 26px rgba(29,185,84,0.12);
+  transition: transform .12s ease, box-shadow .12s ease;
+  position:relative;
+  overflow:hidden;
+ }
+ .btn:active{ transform:scale(.995) }
+ .btn:hover{ box-shadow:0 14px 36px rgba(29,185,84,0.18) }
+
+ /* result area / rolling strip */
+ .result-wrap {
+  margin-top:18px;
+  height:84px; /* fixed height so roll visuals are stable */
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  pointer-events:none; /* avoid accidental clicks on the strip */
+ }
+
+ .strip {
+  width:100%;
+  max-width:420px;
+  height:56px;
+  overflow:hidden;
+  border-radius:12px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border:1px solid rgba(255,255,255,0.03);
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  padding:6px 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+  position:relative;
+ }
+
+ /* visible cell */
+ .cell {
+  min-width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  transform: translateY(0);
+  transition: transform 0.12s cubic-bezier(.22,.9,.3,1);
+ }
+
+ .song-title { font-size:18px; font-weight:700; margin:0; }
+ .song-artist { font-size:13px; opacity:0.72; margin-top:6px; }
+
+ /* down button (open spotify) */
+ .open-btn {
+  margin-top:12px;
+  width:100%;
+  padding:12px 14px;
+  border-radius:12px;
+  border:0;
+  font-weight:700;
+  background:transparent;
+  color:var(--soft);
+  cursor:pointer;
+  display:none; /* shown only after selection */
+  box-shadow: inset 0 -2px 18px rgba(29,185,84,0.02);
+ }
+ .open-btn.visible{ display:block; }
+
+ /* footer */
+ footer {
+  margin-top:14px;
+  font-size:13px;
+  color:#bdbdbd;
+  text-align:center;
+  opacity:0.9;
+ }
+
+ /* responsive tweaks */
+ @media (max-width:420px){
+  .wrap{ padding:20px }
+  .strip{ max-width:360px }
+  .song-title{ font-size:16px }
+ }
+ </style>
+</head>
+<body>
+
+ <div class="aura" aria-hidden="true"></div>
+
+ <div class="wrap" role="main" aria-live="polite">
+ <header>
+  <img class="logo" src="https://storage.googleapis.com/pr-newsroom-wp/1/2023/05/Spotify_Primary_Logo_RGB_White.png" alt="Spotify">
+  <h1>Spotify Selecter</h1>
+ </header>
+
+ <div class="neon"></div>
+
+ <button id="goBtn" class="btn" aria-label="Seç">🎵 Seç</button>
+
+ <div class="result-wrap">
+  <div id="strip" class="strip" aria-hidden="false">
+    <div class="cell" id="cell0">
+   <div class="song-title" id="title0"></div>
+   <div class="song-artist" id="artist0"></div>
+  </div>
+  </div>
+ </div>
+
+ <button id="openBtn" class="open-btn" aria-hidden="true">Spotify’da Aç</button>
+
+ <footer>💚 Spotify Selecter • 2025</footer>
+ </div>
+
+<script>
+
+
+const songs = [
+ { title: "KUSURA BAKMA", artist: "BLOK3", url: "https://open.spotify.com/intl-tr/track/1mgoLJV5W6JSWanT5bgf3o?si=a789ff3ffff5465a" },
+ { title: "git", artist: "BLOK3", url: "https://open.spotify.com/intl-tr/track/1RwVkonL4anIGeNZo0OPp1?si=9e404987210e43ee" },
+ { title: "Seni Düşündüm", artist: "Çağla, Doğu Swag", url: "https://open.spotify.com/intl-tr/track/6oZ8BPQSQog7Q3LPUVgxCr?si=6f41cfbbc5a745dc" },
+ { title: "napıyosun mesela ?", artist: "BLOK3", url: "https://open.spotify.com/intl-tr/track/4PA0CfHSeg5yYx7PCyGeMb?si=0410cd789bc1401a" },
+ { title: "Ismarla", artist: "UZI, Motive", url: "https://open.spotify.com/intl-tr/track/5Gz8iZTmpjM3DAD38oomQS?si=b0cae95644e349f8" },
+ { title: "SEVMEYİ DENEMEDİN", artist: "BLOK3", url: "https://open.spotify.com/intl-tr/track/3ff93VTp2DBbNnDEsAW8Cm?si=e8f18bdf9e57493b" },
+ { title: "aklına ben gelicem", artist: "BLOK3", url: "https://open.spotify.com/intl-tr/track/3ZwRkdnTb4az8X5n4WXuHA?si=9237f244b5cc4be4" },
+ { title: "Çıkmaz Bir Sokakta", artist: "Semicenk", url: "https://open.spotify.com/intl-tr/track/4SJjMPowhsrYSWgxM61yxm?si=ab927422d02048e0" },
+ { title: "COOOK PARDON", artist: "Lvbel C5, AKDO", url: "https://open.spotify.com/intl-tr/track/0P45YtqtAT6AkNDDX1lySE?si=4f55981bb06a48ba" },
+ { title: "Sen Kaldın", artist: "Semicenk", url: "https://open.spotify.com/intl-tr/track/0VOnehekjQz9cvUwLzmYSQ?si=271823f747504993" },
+ { title: "Şarkılar Sokaklara Ait", artist: "UZI, Motive", url: "https://open.spotify.com/intl-tr/track/2HjJTdEdEApv1QrKcMXKqo?si=8d85d7c13599464b" },
+ { title: "Geri Ver", artist: "Wegh", url: "https://open.spotify.com/intl-tr/track/6fCS2Zg9OKiWh51TbFFWXG?si=017f5afc8c9a42a8" },
+ { title: "Bir Çift Göz", artist: "Norm Ender, Ebru Gündeş", url: "https://open.spotify.com/intl-tr/track/0DDTcst1ymDkTla649Mu0H?si=9772ae63a12f421f" },
+ { title: "Keşke", artist: "BLOK3, Ati242", url: "https://open.spotify.com/intl-tr/track/1horGWxHKfwctCKdHwrO0n?si=e7fb2de2d1aa452f" },
+ { title: "Kendine İyi Bak", artist: "E Şam, Laçin", url: "https://open.spotify.com/intl-tr/track/1WYC1u2z1gCKdDazxK95CI?si=e71b694357494208" },
+ { title: "Her Nerdeysen", artist: "Ati242", url: "https://open.spotify.com/intl-tr/track/65txmqjijZoGYs1irX6tBU?si=7f0f9f4aab234802" },
+ { title: "PERDE", artist: "Poizi", url: "https://open.spotify.com/intl-tr/track/7xYtgtwlgXvpiTnXUAkceF?si=b679bedc891e4098" },
+ { title: "SONBAHAR", artist: "Era7capone, Poizi, SNOW", url: "https://open.spotify.com/intl-tr/track/1YrEoI9Cn6pmCXuiUGQ0Kf?si=07e4f7d98e1f4f24" },
+ { title: "Beni Unutma", artist: "Demet Akalın, Lvbel C5", url: "https://open.spotify.com/intl-tr/track/1nTP1D8Fz1lHFdFNudiCdp?si=a229178628f847d8" },
+ { title: "TAK TAK TAK", artist: "Lvbel C5, AKDO", url: "https://open.spotify.com/intl-tr/track/28TeosAOQZvsftj5ZxucaX?si=25ba6f66ead74f64" },
+ { title: "herkes kendine yakışanı yapsın", artist: "Organize, Waxy", url: "https://open.spotify.com/intl-tr/track/38evhex5V6BPZumBToe7SY?si=dcf7f2b314d74f17" },
+ { title: "Yağmurlar", artist: "Şebnem Ferah", url: "https://open.spotify.com/intl-tr/track/6xCPxUo1OHGQpaN3CMb7DN?si=47c20c063c834b4f" },
+ { title: "YAPAR MISIN?", artist: "Poizi, Murat Boz", url: "https://open.spotify.com/intl-tr/track/1o1y0rEQzj9HyB7grfQyl8?si=ad39e1e50fa749da" },
+ { title: "Ben Anlamam", artist: "E Şam, dj.young.mes", url: "https://open.spotify.com/intl-tr/track/0WSCJshw0LkgQVFaVam4Tx?si=42a87f842f844c64" },
+ { title: "Yerin Dolmuyor", artist: "Salman Tin, Fatma Turgut", url: "https://open.spotify.com/intl-tr/track/2xVM712dqGiYhbBCeRlMkl?si=8d31166edce64f0d" },
+ { title: "Değişmene Rağmen", artist: "Ati242", url: "https://open.spotify.com/intl-tr/track/5pEpvR03HbLxkBtK73EeJw?si=dc2fe6d2073b4f48" },
+ { title: "GELME İSTEMEM", artist: "BLOK3", url: "https://open.spotify.com/intl-tr/track/2X4NUYZN0ylbM41ADKYv1X?si=be6ed08ed82e4cf8" },
+ { title: "Sar Zamanımızı Geriye", artist: "Amo988", url: "https://open.spotify.com/intl-tr/track/5BuvzVuw5Y6h6dXseOJZSn?si=3796cc1935944dd8" },
+ { title: "BURADA SOKAKLAR", artist: "Batuflex, ERAY067, Mansur", url: "https://open.spotify.com/intl-tr/track/2vPA1SN0fPjevTyvWIJNO4?si=f1777d4b29ab423d" },
+ { title: "Bu Aşk Fazla Sana", artist: "Şebnem Ferah", url: "https://open.spotify.com/intl-tr/track/3Ommpa2aE0RU3F04BedepA?si=ce90bc674c124f69" },
+ { title: "Saygımdan", artist: "Bengü", url: "https://open.spotify.com/intl-tr/track/4E10qEzOmTIVmrg6Wz2RHj?si=d28716a363724699" },
+ { title: "HACEL OBASI", artist: "Sadık Nergis, MIHRIBAN", url: "https://open.spotify.com/intl-tr/track/4TPDmfmopnXyECu2mIXyEI?si=81620f81183647dc" },
+ { title: "Sana Güvenmiyorum – Dedub Sessions", artist: "Dedublüman, Aleyna Tilki", url: "https://open.spotify.com/intl-tr/track/1lNcnIU4jtqD69Qtfjh8EJ?si=6d5a68a3af0e4ebb" },
+ { title: "MA CHÉRIE", artist: "UZI, Aksan", url: "https://open.spotify.com/intl-tr/track/1dR9wy1C7PWn4HwEsgCRDv?si=c9eb53aba4d544c6" },
+ { title: "Kalpsiz", artist: "Semicenk", url: "https://open.spotify.com/intl-tr/track/2ciOT2HoX5rjkARUQiO0P6?si=15059bf53c4b4ae8" },
+ { title: "Şiire Gazele", artist: "Ahmet Kaya", url: "https://open.spotify.com/intl-tr/track/37UtxZlR7UXMInXGgauHzT?si=fe54ff8e5e1f401f" },
+ { title: "Italy Forma", artist: "Ati242", url: "https://open.spotify.com/intl-tr/track/7FfdTwI2i0b5PNeNvqtqCY?si=8352e32d113c4920" },
+ { title: "Snap", artist: "manifest", url: "https://open.spotify.com/intl-tr/track/2mW1SMo4VbI2MFCTKOBZ6W?si=e56bb5d9fff94f9b" },
+ { title: "ÇIKAR BİRİ KARŞIMA", artist: "Poizi, Era7capone, SNOW", url: "https://open.spotify.com/intl-tr/track/1iOjOuccQP5gL52dQW8EqW?si=eebcb546b5b946ea" },
+ { title: "Mayın Tarlası", artist: "Şebnem Ferah", url: "https://open.spotify.com/intl-tr/track/3r4JGqyBhcIpOKRQLYjD5C?si=26690766939049c2" },
+ { title: "HALLETTİM", artist: "Era7capone", url: "https://open.spotify.com/intl-tr/track/7pMTiGccgdL0PIvV21LSxN?si=c679559777bf4a08" },
+ { title: "Güldüğün Gün", artist: "Wegh", url: "https://open.spotify.com/intl-tr/track/4SCe7B8JmbXrrSxphhddPo?si=46ead70da14f4509" },
+ { title: "Bunu Senden Beklemezdim", artist: "Eda Doğanay", url: "https://open.spotify.com/intl-tr/track/7ozAGKAHz1mRsn2XqFcqou?si=a5664dd515384626" },
+ { title: "Y", artist: "Poizi", url: "https://open.spotify.com/intl-tr/track/4H8ns1mp3witrdJGLrJXR6?si=bddcadd522564e52" },
+ { title: "Ara Beni Lütfen", artist: "Kenan Doğulu", url: "https://open.spotify.com/intl-tr/track/6wW7ZgvYwgOKCRLeqYEM6y?si=6426f8b930f14163" },
+ { title: "Sönen Sigaralar", artist: "Ati242", url: "https://open.spotify.com/intl-tr/track/0QuKutgaaa0Q1WUZEnrZ93?si=462e5162266e42dc" },
+ { title: "Sigara", artist: "Şebnem Ferah", url: "https://open.spotify.com/intl-tr/track/2Vo0kGsnu44Nmfuh3r5aJv?si=c88a57c131b24c3b" },
+ { title: "EĞME BOYUN", artist: "Keskin", url: "https://open.spotify.com/intl-tr/track/2QDSRyIio26v05eRWuBSjS?si=141dd10940014607" },
+ { title: "Günaydın – Remastered", artist: "Yalın", url: "https://open.spotify.com/intl-tr/track/0pqAT0vxp4HEpYtyKa3ke9?si=a7700216d3e745ec" },
+ { title: "Büyük İnsan", artist: "İntizar", url: "https://open.spotify.com/intl-tr/track/5wImzSCz8puf7BY82SXCiF?si=e3aff784dd204d2f" }
+];
+
+
+/* ===========================
+ROLLING ANIMATION (JS CONTROLLED EASE-OUT)
+=========================== */
+
+const goBtn = document.getElementById('goBtn');
+const strip = document.getElementById('strip');
+const titleEl = document.getElementById('title0');
+const artistEl = document.getElementById('artist0');
+const openBtn = document.getElementById('openBtn');
+
+let running = false;
+
+function showSong(i){
+ const s = songs[i];
+ titleEl.textContent = s.title;
+ artistEl.textContent = s.artist;
+}
+
+function easeOutDurations(totalSteps, minDur, maxDur, totalTime){
+ // produce array of durations per step using quadratic ease-out
+ const durs = [];
+ let sum = 0;
+ for(let i=0;i<totalSteps;i++){
+ const t = i/(totalSteps-1);
+ const ease = 1 - Math.pow(1-t, 2); // ease-out
+ const dur = minDur + (maxDur - minDur) * ease;
+ durs.push(dur);
+ sum += dur;
+ }
+ // scale to totalTime
+ const scale = totalTime / sum;
+ return durs.map(d => d * scale);
+}
+
+function animateToIndex(targetIndex, totalTime = 3000){
+ if(running) return;
+ running = true;
+ openBtn.classList.remove('visible');
+ openBtn.setAttribute('aria-hidden','true');
+ 
+ // Butona basıldığında şarkı görünüm alanını sıfırla (başlangıçta boş olmasını sağlayan temel değişiklik)
+ titleEl.textContent = '';
+ artistEl.textContent = '';
+
+
+ const n = songs.length;
+ const startIndex = Math.floor(Math.random() * n); // random start visible (for visual variety)
+ // compute totalSteps such that we end at targetIndex after full cycles + offset
+ const minFullCycles = 3; // at least 3 full loops
+ // choose extra cycles randomly a bit to vary feel
+ const extraCycles = Math.floor(Math.random()*2); // 0 or 1
+ const totalCycles = minFullCycles + extraCycles;
+ let totalSteps = totalCycles * n + ((targetIndex - startIndex + n) % n);
+
+ // ensure a minimum steps
+ totalSteps = Math.max(totalSteps, 20);
+
+ const minDur = 18; // ms per step at start (fast)
+ const maxDur = 180; // ms per step at end (slow)
+ const durations = easeOutDurations(totalSteps, minDur, maxDur, totalTime);
+
+ // iterate through steps with cumulative timeouts
+ let currentIndex = startIndex;
+ let elapsed = 0;
+ for(let step=0; step<totalSteps; step++){
+ const dur = durations[step];
+ elapsed += dur;
+ setTimeout(((idx)=>{
+  return ()=>{
+  currentIndex = (currentIndex + 1) % n;
+  // visual slide: quickly translate Y from 12px to 0 to simulate shift
+  titleEl.parentElement.style.transform = 'translateY(12px)';
+  // small timeout to allow CSS transition
+  requestAnimationFrame(()=> {
+   requestAnimationFrame(()=> {
+   titleEl.parentElement.style.transition = 'transform 120ms cubic-bezier(.22,.9,.3,1)';
+   titleEl.parentElement.style.transform = 'translateY(0)';
+   });
+  });
+  // update content
+  showSong(currentIndex);
+  // after transition remove transition style so future instant jumps aren't animated weirdly
+  setTimeout(()=> {
+   titleEl.parentElement.style.transition = '';
+  }, 140);
+  };
+ })(step), Math.round(elapsed));
+ }
+
+ // after final step: reveal openBtn and mark running false
+ setTimeout(()=>{
+ // ensure exactly on targetIndex
+ showSong(targetIndex);
+ openBtn.classList.add('visible');
+ openBtn.setAttribute('aria-hidden','false');
+ openBtn.onclick = () => window.open(songs[targetIndex].url, '_blank');
+ running = false;
+ }, Math.round(elapsed) + 30);
+}
+
+// pickRandom handler chooses target then animates to it
+function pickRandom(){
+  if(running) return; // ignore clicks while running
+  // pick a target index randomly
+ const targetIndex = Math.floor(Math.random() * songs.length);
+ animateToIndex(targetIndex, 3000); // ~3 seconds total animation
+}
+
+// wire button
+goBtn.addEventListener('click', pickRandom);
+
+// seed initial visible song to first element
+// showSong(0); <--- BU SATIR SİTE İLK AÇILDIĞINDA İLK ŞARKIYI GÖSTERİYORDU, SİLİNDİ.
+// Başlangıçta metin alanlarının boş kalmasını sağlamak için HTML'deki içerik boş bırakıldı.
+
+</script>
+</body>
+</html>
